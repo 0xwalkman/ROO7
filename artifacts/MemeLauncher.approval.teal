@@ -1,0 +1,1773 @@
+#pragma version 11
+#pragma typetrack false
+
+// algopy.arc4.ARC4Contract.approval_program() -> uint64:
+main:
+    intcblock 0 8 1 4 10000 134900
+    bytecblock 0x151f7c75 "fee_bps" 0x71 0x70 "launch_fees" "admin" "launch_fee" "total_launches" "paused" 0x1c05037f
+    txn ApplicationID
+    bnz main_after_if_else@2
+    // contracts/meme_launcher/contract.py:99
+    // self.admin = GlobalState(Txn.sender)
+    bytec 5 // "admin"
+    txn Sender
+    app_global_put
+    // contracts/meme_launcher/contract.py:100
+    // self.fee_bps = GlobalState(UInt64(100))  # 1% trade fee
+    bytec_1 // "fee_bps"
+    pushint 100
+    app_global_put
+    // contracts/meme_launcher/contract.py:101
+    // self.launch_fee = GlobalState(UInt64(1_000_000))  # 1 ALGO
+    bytec 6 // "launch_fee"
+    pushint 1000000
+    app_global_put
+    // contracts/meme_launcher/contract.py:102
+    // self.launch_fees = GlobalState(UInt64(0))  # accrued launch fees, µALGO
+    bytec 4 // "launch_fees"
+    intc_0 // 0
+    app_global_put
+    // contracts/meme_launcher/contract.py:103
+    // self.total_launches = GlobalState(UInt64(0))  # also the id of the newest pool
+    bytec 7 // "total_launches"
+    intc_0 // 0
+    app_global_put
+    // contracts/meme_launcher/contract.py:104
+    // self.paused = GlobalState(False)
+    bytec 8 // "paused"
+    intc_0 // 0
+    app_global_put
+
+main_after_if_else@2:
+    // contracts/meme_launcher/contract.py:97
+    // class MemeLauncher(ARC4Contract):
+    txn NumAppArgs
+    bz main___algopy_default_create@23
+    txn OnCompletion
+    !
+    assert
+    txn ApplicationID
+    assert
+    pushbytess 0xe810624d 0xb4ff29bd 0x79b553d6 0xec0850fd 0x44f2c1be 0x7b7c9c1c 0xcfaf3e02 0x7c8c029c 0x088732c8 0xbe8718b6 0x35e08cbb 0xc017ac7b 0x14e06c82 0x9eb3437b // method "add_quote(pay,uint64,uint64)void", method "configure_quote(uint64,uint64,bool)void", method "set_fees(uint64,uint64)void", method "set_paused(bool)void", method "set_admin(address)void", method "withdraw_fees(uint64,address)uint64", method "launch(pay,string,string,string,uint64,uint64,uint64)uint64", method "buy_with_algo(pay,uint64,uint64,uint64)uint64", method "buy_with_asset(axfer,uint64,uint64,uint64)uint64", method "sell(axfer,uint64,uint64)uint64", method "get_pool(uint64)(uint64,address,uint64,uint64,uint64,uint64)", method "get_quote(uint64)(uint64,uint64,uint64,bool)", method "quote_buy(uint64,uint64)uint64", method "quote_sell(uint64,uint64)uint64"
+    txna ApplicationArgs 0
+    match add_quote configure_quote set_fees set_paused set_admin withdraw_fees launch buy_with_algo buy_with_asset sell get_pool get_quote quote_buy quote_sell
+    err
+
+main___algopy_default_create@23:
+    txn OnCompletion
+    !
+    txn ApplicationID
+    !
+    &&
+    return
+
+
+// contracts.meme_launcher.contract.MemeLauncher.add_quote[routing]() -> void:
+add_quote:
+    // contracts/meme_launcher/contract.py:114
+    // @arc4.abimethod
+    txn GroupIndex
+    intc_2 // 1
+    -
+    dup
+    gtxns TypeEnum
+    intc_2 // pay
+    ==
+    assert // transaction type is pay
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    dup
+    cover 2
+    txna ApplicationArgs 2
+    dup
+    cover 2
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    // contracts/meme_launcher/contract.py:117
+    // self._only_admin()
+    callsub _only_admin
+    // contracts/meme_launcher/contract.py:118
+    // assert quote_id not in self.quotes, "quote exists"
+    dig 1
+    itob
+    bytec_2 // 0x71
+    swap
+    concat
+    dup
+    cover 3
+    box_len
+    bury 1
+    !
+    assert // quote exists
+    // contracts/meme_launcher/contract.py:119
+    // assert virtual_reserve > 0, "virtual reserve must be > 0"
+    assert // virtual reserve must be > 0
+    // contracts/meme_launcher/contract.py:120
+    // mbr = UInt64(QUOTE_BOX_MBR)
+    pushint 16100
+    cover 4
+    // contracts/meme_launcher/contract.py:121
+    // if quote_id != ALGO_ID:
+    bz add_quote_after_if_else@4
+    // contracts/meme_launcher/contract.py:120
+    // mbr = UInt64(QUOTE_BOX_MBR)
+    pushint 16100
+    // contracts/meme_launcher/contract.py:122
+    // mbr += Global.asset_opt_in_min_balance
+    global AssetOptInMinBalance
+    +
+    bury 4
+    // contracts/meme_launcher/contract.py:123-128
+    // itxn.AssetTransfer(
+    //     xfer_asset=Asset(quote_id),
+    //     asset_receiver=Global.current_application_address,
+    //     asset_amount=0,
+    //     fee=0,
+    // ).submit()
+    itxn_begin
+    // contracts/meme_launcher/contract.py:125
+    // asset_receiver=Global.current_application_address,
+    global CurrentApplicationAddress
+    // contracts/meme_launcher/contract.py:126
+    // asset_amount=0,
+    intc_0 // 0
+    itxn_field AssetAmount
+    itxn_field AssetReceiver
+    dig 4
+    itxn_field XferAsset
+    // contracts/meme_launcher/contract.py:123
+    // itxn.AssetTransfer(
+    intc_3 // axfer
+    itxn_field TypeEnum
+    // contracts/meme_launcher/contract.py:127
+    // fee=0,
+    intc_0 // 0
+    itxn_field Fee
+    // contracts/meme_launcher/contract.py:123-128
+    // itxn.AssetTransfer(
+    //     xfer_asset=Asset(quote_id),
+    //     asset_receiver=Global.current_application_address,
+    //     asset_amount=0,
+    //     fee=0,
+    // ).submit()
+    itxn_submit
+
+add_quote_after_if_else@4:
+    // contracts/meme_launcher/contract.py:129
+    // assert mbr_pay.receiver == Global.current_application_address, "pay the app"
+    uncover 2
+    dup
+    gtxns Receiver
+    global CurrentApplicationAddress
+    ==
+    assert // pay the app
+    // contracts/meme_launcher/contract.py:130
+    // assert mbr_pay.amount >= mbr, "insufficient MBR payment"
+    gtxns Amount
+    dig 3
+    >=
+    assert // insufficient MBR payment
+    // contracts/meme_launcher/contract.py:133
+    // accrued_fees=arc4.UInt64(0),
+    intc_0 // 0
+    itob
+    // contracts/meme_launcher/contract.py:131-136
+    // self.quotes[quote_id] = QuoteConfig(
+    //     virtual_reserve=arc4.UInt64(virtual_reserve),
+    //     accrued_fees=arc4.UInt64(0),
+    //     launches=arc4.UInt64(0),
+    //     enabled=arc4.Bool(True),  # noqa: FBT003
+    // )
+    uncover 2
+    dig 1
+    concat
+    swap
+    concat
+    // contracts/meme_launcher/contract.py:135
+    // enabled=arc4.Bool(True),  # noqa: FBT003
+    pushbytes 0x80
+    // contracts/meme_launcher/contract.py:131-136
+    // self.quotes[quote_id] = QuoteConfig(
+    //     virtual_reserve=arc4.UInt64(virtual_reserve),
+    //     accrued_fees=arc4.UInt64(0),
+    //     launches=arc4.UInt64(0),
+    //     enabled=arc4.Bool(True),  # noqa: FBT003
+    // )
+    concat
+    box_put
+    // contracts/meme_launcher/contract.py:114
+    // @arc4.abimethod
+    intc_2 // 1
+    return
+
+
+// contracts.meme_launcher.contract.MemeLauncher.configure_quote[routing]() -> void:
+configure_quote:
+    // contracts/meme_launcher/contract.py:138
+    // @arc4.abimethod
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 2
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    dup
+    btoi
+    txna ApplicationArgs 3
+    dup
+    len
+    intc_2 // 1
+    ==
+    assert // invalid number of bytes for arc4.bool
+    // contracts/meme_launcher/contract.py:141
+    // self._only_admin()
+    callsub _only_admin
+    // contracts/meme_launcher/contract.py:142
+    // assert virtual_reserve > 0, "virtual reserve must be > 0"
+    swap
+    assert // virtual reserve must be > 0
+    // contracts/meme_launcher/contract.py:143
+    // cfg = self.quotes[quote_id].copy()
+    uncover 2
+    itob
+    bytec_2 // 0x71
+    swap
+    concat
+    dup
+    box_get
+    assert // check self.quotes entry exists
+    // contracts/meme_launcher/contract.py:144
+    // cfg.virtual_reserve = arc4.UInt64(virtual_reserve)
+    uncover 3
+    replace2 0
+    // contracts/meme_launcher/contract.py:145
+    // cfg.enabled = arc4.Bool(enabled)
+    uncover 2
+    intc_0 // 0
+    getbit
+    pushint 192
+    swap
+    setbit
+    // contracts/meme_launcher/contract.py:146
+    // self.quotes[quote_id] = cfg.copy()
+    box_put
+    // contracts/meme_launcher/contract.py:138
+    // @arc4.abimethod
+    intc_2 // 1
+    return
+
+
+// contracts.meme_launcher.contract.MemeLauncher.set_fees[routing]() -> void:
+set_fees:
+    // contracts/meme_launcher/contract.py:148
+    // @arc4.abimethod
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 2
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    // contracts/meme_launcher/contract.py:150
+    // self._only_admin()
+    callsub _only_admin
+    // contracts/meme_launcher/contract.py:151
+    // assert fee_bps <= MAX_FEE_BPS, "fee too high"
+    dig 1
+    pushint 500
+    <=
+    assert // fee too high
+    // contracts/meme_launcher/contract.py:152
+    // self.fee_bps.value = fee_bps
+    bytec_1 // "fee_bps"
+    uncover 2
+    app_global_put
+    // contracts/meme_launcher/contract.py:153
+    // self.launch_fee.value = launch_fee
+    bytec 6 // "launch_fee"
+    swap
+    app_global_put
+    // contracts/meme_launcher/contract.py:148
+    // @arc4.abimethod
+    intc_2 // 1
+    return
+
+
+// contracts.meme_launcher.contract.MemeLauncher.set_paused[routing]() -> void:
+set_paused:
+    // contracts/meme_launcher/contract.py:155
+    // @arc4.abimethod
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_2 // 1
+    ==
+    assert // invalid number of bytes for arc4.bool
+    intc_0 // 0
+    getbit
+    // contracts/meme_launcher/contract.py:158
+    // self._only_admin()
+    callsub _only_admin
+    // contracts/meme_launcher/contract.py:159
+    // self.paused.value = paused
+    bytec 8 // "paused"
+    swap
+    app_global_put
+    // contracts/meme_launcher/contract.py:155
+    // @arc4.abimethod
+    intc_2 // 1
+    return
+
+
+// contracts.meme_launcher.contract.MemeLauncher.set_admin[routing]() -> void:
+set_admin:
+    // contracts/meme_launcher/contract.py:161
+    // @arc4.abimethod
+    txna ApplicationArgs 1
+    dup
+    len
+    pushint 32
+    ==
+    assert // invalid number of bytes for arc4.static_array<arc4.uint8, 32>
+    // contracts/meme_launcher/contract.py:163
+    // self._only_admin()
+    callsub _only_admin
+    // contracts/meme_launcher/contract.py:164
+    // self.admin.value = new_admin.native
+    bytec 5 // "admin"
+    swap
+    app_global_put
+    // contracts/meme_launcher/contract.py:161
+    // @arc4.abimethod
+    intc_2 // 1
+    return
+
+
+// contracts.meme_launcher.contract.MemeLauncher.withdraw_fees[routing]() -> void:
+withdraw_fees:
+    // contracts/meme_launcher/contract.py:166
+    // @arc4.abimethod
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    dup
+    txna ApplicationArgs 2
+    dup
+    cover 2
+    len
+    pushint 32
+    ==
+    assert // invalid number of bytes for arc4.static_array<arc4.uint8, 32>
+    // contracts/meme_launcher/contract.py:172
+    // self._only_admin()
+    callsub _only_admin
+    // contracts/meme_launcher/contract.py:173
+    // cfg = self.quotes[quote_id].copy()
+    dup
+    itob
+    bytec_2 // 0x71
+    swap
+    concat
+    dup
+    box_get
+    assert // check self.quotes entry exists
+    // contracts/meme_launcher/contract.py:174
+    // amount = cfg.accrued_fees.as_uint64()
+    intc_1 // 8
+    extract_uint64
+    cover 2
+    // contracts/meme_launcher/contract.py:175
+    // cfg.accrued_fees = arc4.UInt64(0)
+    intc_0 // 0
+    itob
+    // contracts/meme_launcher/contract.py:175-176
+    // cfg.accrued_fees = arc4.UInt64(0)
+    // self.quotes[quote_id] = cfg.copy()
+    intc_1 // 8
+    swap
+    box_replace // on error: index out of bounds
+    // contracts/meme_launcher/contract.py:177
+    // if quote_id == ALGO_ID:
+    bnz withdraw_fees_after_if_else@3
+    // contracts/meme_launcher/contract.py:178
+    // amount += self.launch_fees.value
+    intc_0 // 0
+    bytec 4 // "launch_fees"
+    app_global_get_ex
+    assert // check self.launch_fees exists
+    +
+    // contracts/meme_launcher/contract.py:179
+    // self.launch_fees.value = UInt64(0)
+    bytec 4 // "launch_fees"
+    intc_0 // 0
+    app_global_put
+
+withdraw_fees_after_if_else@3:
+    // contracts/meme_launcher/contract.py:180
+    // if amount > 0:
+    dup
+    bz withdraw_fees_after_if_else@5
+    // contracts/meme_launcher/contract.py:181
+    // self._send_quote(quote_id, receiver.native, amount)
+    dig 2
+    dig 2
+    dig 2
+    callsub _send_quote
+
+withdraw_fees_after_if_else@5:
+    // contracts/meme_launcher/contract.py:166
+    // @arc4.abimethod
+    itob
+    bytec_0 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_2 // 1
+    return
+
+
+// contracts.meme_launcher.contract.MemeLauncher.launch[routing]() -> void:
+launch:
+    // contracts/meme_launcher/contract.py:186
+    // @arc4.abimethod
+    txn GroupIndex
+    intc_2 // 1
+    -
+    dup
+    gtxns TypeEnum
+    intc_2 // pay
+    ==
+    assert // transaction type is pay
+    txna ApplicationArgs 1
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    pushint 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    txna ApplicationArgs 2
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    pushint 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    txna ApplicationArgs 3
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    pushint 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    txna ApplicationArgs 4
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    dup
+    btoi
+    txna ApplicationArgs 5
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 6
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    dup
+    btoi
+    // contracts/meme_launcher/contract.py:205
+    // assert not self.paused.value, "launches paused"
+    intc_0 // 0
+    bytec 8 // "paused"
+    app_global_get_ex
+    assert // check self.paused exists
+    !
+    assert // launches paused
+    // contracts/meme_launcher/contract.py:206
+    // assert quote_id in self.quotes, "quote not whitelisted"
+    itob
+    bytec_2 // 0x71
+    swap
+    concat
+    dup
+    box_len
+    bury 1
+    assert // quote not whitelisted
+    // contracts/meme_launcher/contract.py:207
+    // cfg = self.quotes[quote_id].copy()
+    dup
+    box_get
+    pop
+    // contracts/meme_launcher/contract.py:208
+    // assert cfg.enabled.native, "quote disabled"
+    dup
+    pushint 192
+    getbit
+    pushbytes 0x00
+    intc_0 // 0
+    uncover 2
+    setbit
+    intc_0 // 0
+    getbit
+    assert // quote disabled
+    // contracts/meme_launcher/contract.py:209
+    // assert pay.receiver == Global.current_application_address, "pay the app"
+    dig 9
+    gtxns Receiver
+    global CurrentApplicationAddress
+    ==
+    assert // pay the app
+    // contracts/meme_launcher/contract.py:210
+    // assert pay.amount >= self.launch_fee.value + LAUNCH_MBR, "insufficient payment"
+    uncover 9
+    gtxns Amount
+    intc_0 // 0
+    bytec 6 // "launch_fee"
+    app_global_get_ex
+    assert // check self.launch_fee exists
+    intc 5 // 134900
+    +
+    dig 1
+    <=
+    assert // insufficient payment
+    // contracts/meme_launcher/contract.py:211
+    // assert total > 0, "supply must be > 0"
+    dig 5
+    assert // supply must be > 0
+    // contracts/meme_launcher/contract.py:212
+    // assert decimals <= 19, "decimals must be <= 19"
+    dig 4
+    pushint 19
+    <=
+    assert // decimals must be <= 19
+    // contracts/meme_launcher/contract.py:213
+    // assert name.bytes.length > 0, "name required"
+    dig 9
+    len
+    assert // name required
+    // contracts/meme_launcher/contract.py:214
+    // assert unit_name.bytes.length > 0, "unit name required"
+    dig 8
+    len
+    assert // unit name required
+    // contracts/meme_launcher/contract.py:218-227
+    // itxn.AssetConfig(
+    //     total=total,
+    //     decimals=decimals,
+    //     default_frozen=False,
+    //     asset_name=name,
+    //     unit_name=unit_name,
+    //     url=url,
+    //     fee=0,
+    // )
+    // .submit()
+    itxn_begin
+    uncover 7
+    itxn_field ConfigAssetURL
+    uncover 7
+    itxn_field ConfigAssetUnitName
+    uncover 7
+    itxn_field ConfigAssetName
+    // contracts/meme_launcher/contract.py:221
+    // default_frozen=False,
+    intc_0 // 0
+    itxn_field ConfigAssetDefaultFrozen
+    uncover 4
+    itxn_field ConfigAssetDecimals
+    uncover 4
+    itxn_field ConfigAssetTotal
+    // contracts/meme_launcher/contract.py:218
+    // itxn.AssetConfig(
+    pushint 3 // acfg
+    itxn_field TypeEnum
+    // contracts/meme_launcher/contract.py:225
+    // fee=0,
+    intc_0 // 0
+    itxn_field Fee
+    // contracts/meme_launcher/contract.py:218-227
+    // itxn.AssetConfig(
+    //     total=total,
+    //     decimals=decimals,
+    //     default_frozen=False,
+    //     asset_name=name,
+    //     unit_name=unit_name,
+    //     url=url,
+    //     fee=0,
+    // )
+    // .submit()
+    itxn_submit
+    // contracts/meme_launcher/contract.py:218-228
+    // itxn.AssetConfig(
+    //     total=total,
+    //     decimals=decimals,
+    //     default_frozen=False,
+    //     asset_name=name,
+    //     unit_name=unit_name,
+    //     url=url,
+    //     fee=0,
+    // )
+    // .submit()
+    // .created_asset
+    itxn CreatedAssetID
+    // contracts/meme_launcher/contract.py:231
+    // pool_id = self.total_launches.value + 1
+    intc_0 // 0
+    bytec 7 // "total_launches"
+    app_global_get_ex
+    assert // check self.total_launches exists
+    intc_2 // 1
+    +
+    // contracts/meme_launcher/contract.py:233
+    // token_id=arc4.UInt64(token.id),
+    swap
+    itob
+    // contracts/meme_launcher/contract.py:234
+    // creator=arc4.Address(Txn.sender),
+    txn Sender
+    // contracts/meme_launcher/contract.py:237
+    // virtual_quote=cfg.virtual_reserve,
+    dig 4
+    extract 0 8
+    // contracts/meme_launcher/contract.py:238
+    // real_quote=arc4.UInt64(0),
+    intc_0 // 0
+    itob
+    // contracts/meme_launcher/contract.py:232-239
+    // self.pools[pool_id] = Pool(
+    //     token_id=arc4.UInt64(token.id),
+    //     creator=arc4.Address(Txn.sender),
+    //     quote_id=arc4.UInt64(quote_id),
+    //     token_reserve=arc4.UInt64(total),
+    //     virtual_quote=cfg.virtual_reserve,
+    //     real_quote=arc4.UInt64(0),
+    // )
+    dig 3
+    uncover 3
+    concat
+    dig 8
+    concat
+    dig 9
+    concat
+    uncover 2
+    concat
+    swap
+    concat
+    // contracts/meme_launcher/contract.py:232
+    // self.pools[pool_id] = Pool(
+    dig 2
+    itob
+    bytec_3 // 0x70
+    dig 1
+    concat
+    // contracts/meme_launcher/contract.py:232-239
+    // self.pools[pool_id] = Pool(
+    //     token_id=arc4.UInt64(token.id),
+    //     creator=arc4.Address(Txn.sender),
+    //     quote_id=arc4.UInt64(quote_id),
+    //     token_reserve=arc4.UInt64(total),
+    //     virtual_quote=cfg.virtual_reserve,
+    //     real_quote=arc4.UInt64(0),
+    // )
+    uncover 2
+    box_put
+    // contracts/meme_launcher/contract.py:240
+    // cfg.launches = arc4.UInt64(cfg.launches.as_uint64() + 1)
+    uncover 4
+    pushint 16
+    extract_uint64
+    intc_2 // 1
+    +
+    itob
+    // contracts/meme_launcher/contract.py:240-241
+    // cfg.launches = arc4.UInt64(cfg.launches.as_uint64() + 1)
+    // self.quotes[quote_id] = cfg.copy()
+    uncover 5
+    pushint 16
+    uncover 2
+    box_replace // on error: index out of bounds
+    // contracts/meme_launcher/contract.py:242
+    // self.launch_fees.value += pay.amount - LAUNCH_MBR
+    intc_0 // 0
+    bytec 4 // "launch_fees"
+    app_global_get_ex
+    assert // check self.launch_fees exists
+    uncover 4
+    intc 5 // 134900
+    -
+    +
+    bytec 4 // "launch_fees"
+    swap
+    app_global_put
+    // contracts/meme_launcher/contract.py:243
+    // self.total_launches.value = pool_id
+    bytec 7 // "total_launches"
+    uncover 3
+    app_global_put
+    // contracts/meme_launcher/contract.py:250
+    // creator=arc4.Address(Txn.sender),
+    txn Sender
+    // contracts/meme_launcher/contract.py:246-252
+    // Launched(
+    //     pool_id=arc4.UInt64(pool_id),
+    //     token_id=arc4.UInt64(token.id),
+    //     quote_id=arc4.UInt64(quote_id),
+    //     creator=arc4.Address(Txn.sender),
+    //     supply=arc4.UInt64(total),
+    // )
+    swap
+    dig 2
+    concat
+    uncover 3
+    concat
+    swap
+    concat
+    uncover 2
+    concat
+    // contracts/meme_launcher/contract.py:245-253
+    // arc4.emit(
+    //     Launched(
+    //         pool_id=arc4.UInt64(pool_id),
+    //         token_id=arc4.UInt64(token.id),
+    //         quote_id=arc4.UInt64(quote_id),
+    //         creator=arc4.Address(Txn.sender),
+    //         supply=arc4.UInt64(total),
+    //     )
+    // )
+    pushbytes 0xec935fa1 // method "Launched(uint64,uint64,uint64,address,uint64)"
+    swap
+    concat
+    log
+    // contracts/meme_launcher/contract.py:186
+    // @arc4.abimethod
+    bytec_0 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_2 // 1
+    return
+
+
+// contracts.meme_launcher.contract.MemeLauncher.buy_with_algo[routing]() -> void:
+buy_with_algo:
+    // contracts/meme_launcher/contract.py:258
+    // @arc4.abimethod
+    txn GroupIndex
+    intc_2 // 1
+    -
+    dup
+    gtxns TypeEnum
+    intc_2 // pay
+    ==
+    assert // transaction type is pay
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 2
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 3
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    // contracts/meme_launcher/contract.py:263
+    // assert pay.receiver == Global.current_application_address, "pay the app"
+    dig 3
+    gtxns Receiver
+    global CurrentApplicationAddress
+    ==
+    assert // pay the app
+    // contracts/meme_launcher/contract.py:264
+    // return self._buy(pool_id, token, UInt64(ALGO_ID), pay.amount, min_tokens_out)
+    uncover 3
+    gtxns Amount
+    uncover 3
+    uncover 3
+    intc_0 // 0
+    uncover 3
+    uncover 4
+    callsub _buy
+    // contracts/meme_launcher/contract.py:258
+    // @arc4.abimethod
+    itob
+    bytec_0 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_2 // 1
+    return
+
+
+// contracts.meme_launcher.contract.MemeLauncher.buy_with_asset[routing]() -> void:
+buy_with_asset:
+    // contracts/meme_launcher/contract.py:266
+    // @arc4.abimethod
+    txn GroupIndex
+    intc_2 // 1
+    -
+    dup
+    gtxns TypeEnum
+    intc_3 // axfer
+    ==
+    assert // transaction type is axfer
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 2
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 3
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    // contracts/meme_launcher/contract.py:271
+    // assert axfer.asset_receiver == Global.current_application_address, "send to the app"
+    dig 3
+    gtxns AssetReceiver
+    global CurrentApplicationAddress
+    ==
+    assert // send to the app
+    // contracts/meme_launcher/contract.py:272
+    // return self._buy(pool_id, token, axfer.xfer_asset.id, axfer.asset_amount, min_tokens_out)
+    dig 3
+    gtxns XferAsset
+    uncover 4
+    gtxns AssetAmount
+    uncover 4
+    uncover 4
+    uncover 3
+    uncover 3
+    uncover 4
+    callsub _buy
+    // contracts/meme_launcher/contract.py:266
+    // @arc4.abimethod
+    itob
+    bytec_0 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_2 // 1
+    return
+
+
+// contracts.meme_launcher.contract.MemeLauncher.sell[routing]() -> void:
+sell:
+    // contracts/meme_launcher/contract.py:274
+    // @arc4.abimethod
+    txn GroupIndex
+    intc_2 // 1
+    -
+    dup
+    gtxns TypeEnum
+    intc_3 // axfer
+    ==
+    assert // transaction type is axfer
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    dup
+    btoi
+    txna ApplicationArgs 2
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    // contracts/meme_launcher/contract.py:281
+    // assert axfer.asset_receiver == Global.current_application_address, "send to the app"
+    dig 3
+    gtxns AssetReceiver
+    global CurrentApplicationAddress
+    ==
+    assert // send to the app
+    // contracts/meme_launcher/contract.py:282
+    // assert axfer.sender == Txn.sender, "sender mismatch"
+    dig 3
+    gtxns Sender
+    txn Sender
+    ==
+    assert // sender mismatch
+    // contracts/meme_launcher/contract.py:283
+    // tokens_in = axfer.asset_amount
+    dig 3
+    gtxns AssetAmount
+    // contracts/meme_launcher/contract.py:284
+    // assert pool_id in self.pools, "unknown pool"
+    uncover 2
+    itob
+    bytec_3 // 0x70
+    swap
+    concat
+    dup
+    box_len
+    bury 1
+    assert // unknown pool
+    // contracts/meme_launcher/contract.py:285
+    // assert tokens_in > 0, "nothing to sell"
+    dig 1
+    assert // nothing to sell
+    // contracts/meme_launcher/contract.py:287
+    // pool = self.pools[pool_id].copy()
+    dup
+    box_get
+    pop
+    // contracts/meme_launcher/contract.py:288
+    // assert pool.token_id.as_uint64() == axfer.xfer_asset.id, "token does not match pool"
+    dup
+    intc_0 // 0
+    extract_uint64
+    uncover 6
+    gtxns XferAsset
+    ==
+    assert // token does not match pool
+    // contracts/meme_launcher/contract.py:289
+    // quote_id = pool.quote_id.as_uint64()
+    dup
+    pushint 40
+    extract_uint64
+    // contracts/meme_launcher/contract.py:290
+    // token_reserve = pool.token_reserve.as_uint64()
+    dig 1
+    pushint 48
+    extract_uint64
+    // contracts/meme_launcher/contract.py:291
+    // real_quote = pool.real_quote.as_uint64()
+    dig 2
+    pushint 64
+    extract_uint64
+    // contracts/meme_launcher/contract.py:293
+    // gross = amount_out(tokens_in, token_reserve, pool.virtual_quote.as_uint64() + real_quote)
+    dig 3
+    pushint 56
+    extract_uint64
+    dig 1
+    +
+    // contracts/meme_launcher/contract.py:94
+    // return mul_div(amount_in, reserve_out, reserve_in + amount_in)
+    uncover 2
+    dig 6
+    +
+    // contracts/meme_launcher/contract.py:87
+    // hi, lo = op.mulw(a, b)
+    dig 6
+    uncover 2
+    mulw
+    // contracts/meme_launcher/contract.py:88
+    // return op.divw(hi, lo, c)
+    dig 2
+    divw
+    // contracts/meme_launcher/contract.py:294
+    // assert gross <= real_quote, "insufficient pool liquidity"
+    dup
+    dig 3
+    <=
+    assert // insufficient pool liquidity
+    // contracts/meme_launcher/contract.py:295
+    // fee = mul_div(gross, self.fee_bps.value, UInt64(BPS))
+    intc_0 // 0
+    bytec_1 // "fee_bps"
+    app_global_get_ex
+    assert // check self.fee_bps exists
+    // contracts/meme_launcher/contract.py:87
+    // hi, lo = op.mulw(a, b)
+    dig 1
+    mulw
+    // contracts/meme_launcher/contract.py:295
+    // fee = mul_div(gross, self.fee_bps.value, UInt64(BPS))
+    intc 4 // 10000
+    // contracts/meme_launcher/contract.py:88
+    // return op.divw(hi, lo, c)
+    divw
+    // contracts/meme_launcher/contract.py:296
+    // net = gross - fee
+    dup2
+    -
+    // contracts/meme_launcher/contract.py:297
+    // assert net > 0, "output too small"
+    dup
+    assert // output too small
+    // contracts/meme_launcher/contract.py:298
+    // assert net >= min_quote_out, "slippage"
+    dup
+    uncover 10
+    >=
+    assert // slippage
+    // contracts/meme_launcher/contract.py:300
+    // pool.token_reserve = arc4.UInt64(token_reserve + tokens_in)
+    uncover 3
+    itob
+    uncover 6
+    swap
+    replace2 48
+    // contracts/meme_launcher/contract.py:301
+    // pool.real_quote = arc4.UInt64(real_quote - gross)
+    uncover 4
+    uncover 4
+    -
+    itob
+    replace2 64
+    // contracts/meme_launcher/contract.py:302
+    // self.pools[pool_id] = pool.copy()
+    uncover 4
+    dig 1
+    box_put
+    // contracts/meme_launcher/contract.py:303
+    // self._accrue_fee(quote_id, fee)
+    dig 3
+    dig 3
+    callsub _accrue_fee
+    // contracts/meme_launcher/contract.py:304
+    // self._send_quote(quote_id, Txn.sender, net)
+    txn Sender
+    uncover 4
+    swap
+    dig 3
+    callsub _send_quote
+    // contracts/meme_launcher/contract.py:309
+    // token_id=pool.token_id,
+    extract 0 8
+    // contracts/meme_launcher/contract.py:310
+    // trader=arc4.Address(Txn.sender),
+    txn Sender
+    // contracts/meme_launcher/contract.py:312
+    // quote_amount=arc4.UInt64(net),
+    uncover 2
+    itob
+    // contracts/meme_launcher/contract.py:313
+    // token_amount=arc4.UInt64(tokens_in),
+    uncover 4
+    itob
+    // contracts/meme_launcher/contract.py:314
+    // fee=arc4.UInt64(fee),
+    uncover 4
+    itob
+    // contracts/meme_launcher/contract.py:307-315
+    // Traded(
+    //     pool_id=arc4.UInt64(pool_id),
+    //     token_id=pool.token_id,
+    //     trader=arc4.Address(Txn.sender),
+    //     is_buy=arc4.Bool(False),  # noqa: FBT003
+    //     quote_amount=arc4.UInt64(net),
+    //     token_amount=arc4.UInt64(tokens_in),
+    //     fee=arc4.UInt64(fee),
+    // )
+    uncover 5
+    uncover 5
+    concat
+    uncover 4
+    concat
+    // contracts/meme_launcher/contract.py:311
+    // is_buy=arc4.Bool(False),  # noqa: FBT003
+    pushbytes 0x00
+    // contracts/meme_launcher/contract.py:307-315
+    // Traded(
+    //     pool_id=arc4.UInt64(pool_id),
+    //     token_id=pool.token_id,
+    //     trader=arc4.Address(Txn.sender),
+    //     is_buy=arc4.Bool(False),  # noqa: FBT003
+    //     quote_amount=arc4.UInt64(net),
+    //     token_amount=arc4.UInt64(tokens_in),
+    //     fee=arc4.UInt64(fee),
+    // )
+    concat
+    dig 3
+    concat
+    uncover 2
+    concat
+    swap
+    concat
+    // contracts/meme_launcher/contract.py:306-316
+    // arc4.emit(
+    //     Traded(
+    //         pool_id=arc4.UInt64(pool_id),
+    //         token_id=pool.token_id,
+    //         trader=arc4.Address(Txn.sender),
+    //         is_buy=arc4.Bool(False),  # noqa: FBT003
+    //         quote_amount=arc4.UInt64(net),
+    //         token_amount=arc4.UInt64(tokens_in),
+    //         fee=arc4.UInt64(fee),
+    //     )
+    // )
+    bytec 9 // method "Traded(uint64,uint64,address,bool,uint64,uint64,uint64)"
+    swap
+    concat
+    log
+    // contracts/meme_launcher/contract.py:274
+    // @arc4.abimethod
+    bytec_0 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_2 // 1
+    return
+
+
+// contracts.meme_launcher.contract.MemeLauncher.get_pool[routing]() -> void:
+get_pool:
+    // contracts/meme_launcher/contract.py:321
+    // @arc4.abimethod(readonly=True)
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    // contracts/meme_launcher/contract.py:323
+    // return self.pools[pool_id]
+    itob
+    bytec_3 // 0x70
+    swap
+    concat
+    box_get
+    assert // check self.pools entry exists
+    // contracts/meme_launcher/contract.py:321
+    // @arc4.abimethod(readonly=True)
+    bytec_0 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_2 // 1
+    return
+
+
+// contracts.meme_launcher.contract.MemeLauncher.get_quote[routing]() -> void:
+get_quote:
+    // contracts/meme_launcher/contract.py:325
+    // @arc4.abimethod(readonly=True)
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    // contracts/meme_launcher/contract.py:327
+    // return self.quotes[quote_id]
+    itob
+    bytec_2 // 0x71
+    swap
+    concat
+    box_get
+    assert // check self.quotes entry exists
+    // contracts/meme_launcher/contract.py:325
+    // @arc4.abimethod(readonly=True)
+    bytec_0 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_2 // 1
+    return
+
+
+// contracts.meme_launcher.contract.MemeLauncher.quote_buy[routing]() -> void:
+quote_buy:
+    // contracts/meme_launcher/contract.py:329
+    // @arc4.abimethod(readonly=True)
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 2
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    // contracts/meme_launcher/contract.py:332
+    // pool = self.pools[pool_id].copy()
+    swap
+    itob
+    bytec_3 // 0x70
+    swap
+    concat
+    box_get
+    assert // check self.pools entry exists
+    // contracts/meme_launcher/contract.py:333
+    // fee = mul_div(quote_in, self.fee_bps.value, UInt64(BPS))
+    intc_0 // 0
+    bytec_1 // "fee_bps"
+    app_global_get_ex
+    assert // check self.fee_bps exists
+    // contracts/meme_launcher/contract.py:87
+    // hi, lo = op.mulw(a, b)
+    dig 2
+    mulw
+    // contracts/meme_launcher/contract.py:333
+    // fee = mul_div(quote_in, self.fee_bps.value, UInt64(BPS))
+    intc 4 // 10000
+    // contracts/meme_launcher/contract.py:88
+    // return op.divw(hi, lo, c)
+    divw
+    // contracts/meme_launcher/contract.py:335
+    // quote_in - fee,
+    uncover 2
+    swap
+    -
+    // contracts/meme_launcher/contract.py:336
+    // pool.virtual_quote.as_uint64() + pool.real_quote.as_uint64(),
+    dig 1
+    pushint 56
+    extract_uint64
+    dig 2
+    pushint 64
+    extract_uint64
+    +
+    // contracts/meme_launcher/contract.py:337
+    // pool.token_reserve.as_uint64(),
+    uncover 2
+    pushint 48
+    extract_uint64
+    // contracts/meme_launcher/contract.py:94
+    // return mul_div(amount_in, reserve_out, reserve_in + amount_in)
+    swap
+    dig 2
+    +
+    // contracts/meme_launcher/contract.py:87
+    // hi, lo = op.mulw(a, b)
+    cover 2
+    mulw
+    // contracts/meme_launcher/contract.py:88
+    // return op.divw(hi, lo, c)
+    uncover 2
+    divw
+    // contracts/meme_launcher/contract.py:329
+    // @arc4.abimethod(readonly=True)
+    itob
+    bytec_0 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_2 // 1
+    return
+
+
+// contracts.meme_launcher.contract.MemeLauncher.quote_sell[routing]() -> void:
+quote_sell:
+    // contracts/meme_launcher/contract.py:340
+    // @arc4.abimethod(readonly=True)
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 2
+    dup
+    len
+    intc_1 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    // contracts/meme_launcher/contract.py:343
+    // pool = self.pools[pool_id].copy()
+    swap
+    itob
+    bytec_3 // 0x70
+    swap
+    concat
+    box_get
+    assert // check self.pools entry exists
+    // contracts/meme_launcher/contract.py:346
+    // pool.token_reserve.as_uint64(),
+    dup
+    pushint 48
+    extract_uint64
+    // contracts/meme_launcher/contract.py:347
+    // pool.virtual_quote.as_uint64() + pool.real_quote.as_uint64(),
+    dig 1
+    pushint 56
+    extract_uint64
+    uncover 2
+    pushint 64
+    extract_uint64
+    swap
+    dig 1
+    +
+    // contracts/meme_launcher/contract.py:94
+    // return mul_div(amount_in, reserve_out, reserve_in + amount_in)
+    uncover 2
+    dig 3
+    +
+    // contracts/meme_launcher/contract.py:87
+    // hi, lo = op.mulw(a, b)
+    uncover 3
+    uncover 2
+    mulw
+    // contracts/meme_launcher/contract.py:88
+    // return op.divw(hi, lo, c)
+    uncover 2
+    divw
+    dup
+    uncover 2
+    // contracts/meme_launcher/contract.py:349
+    // if gross > pool.real_quote.as_uint64():
+    >
+    bz quote_sell_after_if_else@3
+    pop
+    // contracts/meme_launcher/contract.py:350
+    // return UInt64(0)
+    intc_0 // 0
+
+quote_sell_after_inlined_contracts.meme_launcher.contract.MemeLauncher.quote_sell@4:
+    // contracts/meme_launcher/contract.py:340
+    // @arc4.abimethod(readonly=True)
+    itob
+    bytec_0 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_2 // 1
+    return
+
+quote_sell_after_if_else@3:
+    // contracts/meme_launcher/contract.py:351
+    // return gross - mul_div(gross, self.fee_bps.value, UInt64(BPS))
+    intc_0 // 0
+    bytec_1 // "fee_bps"
+    app_global_get_ex
+    assert // check self.fee_bps exists
+    // contracts/meme_launcher/contract.py:87
+    // hi, lo = op.mulw(a, b)
+    dig 1
+    mulw
+    // contracts/meme_launcher/contract.py:351
+    // return gross - mul_div(gross, self.fee_bps.value, UInt64(BPS))
+    intc 4 // 10000
+    // contracts/meme_launcher/contract.py:88
+    // return op.divw(hi, lo, c)
+    divw
+    // contracts/meme_launcher/contract.py:351
+    // return gross - mul_div(gross, self.fee_bps.value, UInt64(BPS))
+    -
+    // contracts/meme_launcher/contract.py:340
+    // @arc4.abimethod(readonly=True)
+    b quote_sell_after_inlined_contracts.meme_launcher.contract.MemeLauncher.quote_sell@4
+
+
+// contracts.meme_launcher.contract.MemeLauncher._only_admin() -> void:
+_only_admin:
+    // contracts/meme_launcher/contract.py:112
+    // assert Txn.sender == self.admin.value, "admin only"
+    txn Sender
+    intc_0 // 0
+    bytec 5 // "admin"
+    app_global_get_ex
+    assert // check self.admin exists
+    ==
+    assert // admin only
+    retsub
+
+
+// contracts.meme_launcher.contract.MemeLauncher._buy(pool_id: uint64, token: uint64, quote_id: uint64, quote_in: uint64, min_tokens_out: uint64) -> uint64:
+_buy:
+    // contracts/meme_launcher/contract.py:355-356
+    // @subroutine
+    // def _buy(self, pool_id: UInt64, token: Asset, quote_id: UInt64, quote_in: UInt64, min_tokens_out: UInt64) -> UInt64:
+    proto 5 1
+    // contracts/meme_launcher/contract.py:357
+    // assert pool_id in self.pools, "unknown pool"
+    frame_dig -5
+    itob
+    bytec_3 // 0x70
+    dig 1
+    concat
+    dup
+    box_len
+    bury 1
+    assert // unknown pool
+    // contracts/meme_launcher/contract.py:358
+    // pool = self.pools[pool_id].copy()
+    dup
+    box_get
+    pop
+    // contracts/meme_launcher/contract.py:359
+    // assert pool.token_id.as_uint64() == token.id, "token does not match pool"
+    dup
+    intc_0 // 0
+    extract_uint64
+    frame_dig -4
+    ==
+    assert // token does not match pool
+    // contracts/meme_launcher/contract.py:360
+    // assert pool.quote_id.as_uint64() == quote_id, "wrong quote asset for this pool"
+    dup
+    pushint 40
+    extract_uint64
+    frame_dig -3
+    ==
+    assert // wrong quote asset for this pool
+    // contracts/meme_launcher/contract.py:361
+    // assert quote_in > 0, "nothing paid"
+    frame_dig -2
+    assert // nothing paid
+    // contracts/meme_launcher/contract.py:363
+    // fee = mul_div(quote_in, self.fee_bps.value, UInt64(BPS))
+    intc_0 // 0
+    bytec_1 // "fee_bps"
+    app_global_get_ex
+    assert // check self.fee_bps exists
+    // contracts/meme_launcher/contract.py:87
+    // hi, lo = op.mulw(a, b)
+    frame_dig -2
+    mulw
+    // contracts/meme_launcher/contract.py:363
+    // fee = mul_div(quote_in, self.fee_bps.value, UInt64(BPS))
+    intc 4 // 10000
+    // contracts/meme_launcher/contract.py:88
+    // return op.divw(hi, lo, c)
+    divw
+    // contracts/meme_launcher/contract.py:364
+    // net = quote_in - fee
+    frame_dig -2
+    dig 1
+    -
+    // contracts/meme_launcher/contract.py:365
+    // token_reserve = pool.token_reserve.as_uint64()
+    dig 2
+    pushint 48
+    extract_uint64
+    // contracts/meme_launcher/contract.py:366
+    // real_quote = pool.real_quote.as_uint64()
+    dig 3
+    pushint 64
+    extract_uint64
+    // contracts/meme_launcher/contract.py:367
+    // out = amount_out(net, pool.virtual_quote.as_uint64() + real_quote, token_reserve)
+    dig 4
+    pushint 56
+    extract_uint64
+    dig 1
+    +
+    // contracts/meme_launcher/contract.py:94
+    // return mul_div(amount_in, reserve_out, reserve_in + amount_in)
+    dig 3
+    +
+    // contracts/meme_launcher/contract.py:87
+    // hi, lo = op.mulw(a, b)
+    dig 3
+    dig 3
+    mulw
+    // contracts/meme_launcher/contract.py:88
+    // return op.divw(hi, lo, c)
+    uncover 2
+    divw
+    // contracts/meme_launcher/contract.py:368
+    // assert out > 0, "output too small"
+    dup
+    assert // output too small
+    // contracts/meme_launcher/contract.py:369
+    // assert out < token_reserve, "exceeds pool reserve"
+    dup
+    dig 3
+    <
+    assert // exceeds pool reserve
+    // contracts/meme_launcher/contract.py:370
+    // assert out >= min_tokens_out, "slippage"
+    dup
+    frame_dig -1
+    >=
+    assert // slippage
+    // contracts/meme_launcher/contract.py:372
+    // pool.token_reserve = arc4.UInt64(token_reserve - out)
+    uncover 2
+    dig 1
+    -
+    itob
+    uncover 5
+    swap
+    replace2 48
+    // contracts/meme_launcher/contract.py:373
+    // pool.real_quote = arc4.UInt64(real_quote + net)
+    uncover 2
+    uncover 3
+    +
+    itob
+    replace2 64
+    // contracts/meme_launcher/contract.py:374
+    // self.pools[pool_id] = pool.copy()
+    uncover 3
+    swap
+    box_put
+    // contracts/meme_launcher/contract.py:375
+    // self._accrue_fee(quote_id, fee)
+    frame_dig -3
+    dig 2
+    callsub _accrue_fee
+    // contracts/meme_launcher/contract.py:377-382
+    // itxn.AssetTransfer(
+    //     xfer_asset=token,
+    //     asset_receiver=Txn.sender,
+    //     asset_amount=out,
+    //     fee=0,
+    // ).submit()
+    itxn_begin
+    // contracts/meme_launcher/contract.py:379
+    // asset_receiver=Txn.sender,
+    txn Sender
+    dig 1
+    itxn_field AssetAmount
+    itxn_field AssetReceiver
+    frame_dig -4
+    itxn_field XferAsset
+    // contracts/meme_launcher/contract.py:377
+    // itxn.AssetTransfer(
+    intc_3 // axfer
+    itxn_field TypeEnum
+    // contracts/meme_launcher/contract.py:381
+    // fee=0,
+    intc_0 // 0
+    itxn_field Fee
+    // contracts/meme_launcher/contract.py:377-382
+    // itxn.AssetTransfer(
+    //     xfer_asset=token,
+    //     asset_receiver=Txn.sender,
+    //     asset_amount=out,
+    //     fee=0,
+    // ).submit()
+    itxn_submit
+    // contracts/meme_launcher/contract.py:387
+    // token_id=arc4.UInt64(token.id),
+    frame_dig -4
+    itob
+    // contracts/meme_launcher/contract.py:388
+    // trader=arc4.Address(Txn.sender),
+    txn Sender
+    // contracts/meme_launcher/contract.py:390
+    // quote_amount=arc4.UInt64(quote_in),
+    frame_dig -2
+    itob
+    // contracts/meme_launcher/contract.py:391
+    // token_amount=arc4.UInt64(out),
+    dig 3
+    itob
+    // contracts/meme_launcher/contract.py:392
+    // fee=arc4.UInt64(fee),
+    uncover 5
+    itob
+    // contracts/meme_launcher/contract.py:385-393
+    // Traded(
+    //     pool_id=arc4.UInt64(pool_id),
+    //     token_id=arc4.UInt64(token.id),
+    //     trader=arc4.Address(Txn.sender),
+    //     is_buy=arc4.Bool(True),  # noqa: FBT003
+    //     quote_amount=arc4.UInt64(quote_in),
+    //     token_amount=arc4.UInt64(out),
+    //     fee=arc4.UInt64(fee),
+    // )
+    uncover 6
+    uncover 5
+    concat
+    uncover 4
+    concat
+    // contracts/meme_launcher/contract.py:389
+    // is_buy=arc4.Bool(True),  # noqa: FBT003
+    pushbytes 0x80
+    // contracts/meme_launcher/contract.py:385-393
+    // Traded(
+    //     pool_id=arc4.UInt64(pool_id),
+    //     token_id=arc4.UInt64(token.id),
+    //     trader=arc4.Address(Txn.sender),
+    //     is_buy=arc4.Bool(True),  # noqa: FBT003
+    //     quote_amount=arc4.UInt64(quote_in),
+    //     token_amount=arc4.UInt64(out),
+    //     fee=arc4.UInt64(fee),
+    // )
+    concat
+    uncover 3
+    concat
+    uncover 2
+    concat
+    swap
+    concat
+    // contracts/meme_launcher/contract.py:384-394
+    // arc4.emit(
+    //     Traded(
+    //         pool_id=arc4.UInt64(pool_id),
+    //         token_id=arc4.UInt64(token.id),
+    //         trader=arc4.Address(Txn.sender),
+    //         is_buy=arc4.Bool(True),  # noqa: FBT003
+    //         quote_amount=arc4.UInt64(quote_in),
+    //         token_amount=arc4.UInt64(out),
+    //         fee=arc4.UInt64(fee),
+    //     )
+    // )
+    bytec 9 // method "Traded(uint64,uint64,address,bool,uint64,uint64,uint64)"
+    swap
+    concat
+    log
+    // contracts/meme_launcher/contract.py:395
+    // return out
+    retsub
+
+
+// contracts.meme_launcher.contract.MemeLauncher._accrue_fee(quote_id: uint64, fee: uint64) -> void:
+_accrue_fee:
+    // contracts/meme_launcher/contract.py:397-398
+    // @subroutine
+    // def _accrue_fee(self, quote_id: UInt64, fee: UInt64) -> None:
+    proto 2 0
+    // contracts/meme_launcher/contract.py:399
+    // if fee > 0:
+    frame_dig -1
+    bz _accrue_fee_after_if_else@2
+    // contracts/meme_launcher/contract.py:400
+    // cfg = self.quotes[quote_id].copy()
+    frame_dig -2
+    itob
+    bytec_2 // 0x71
+    swap
+    concat
+    dup
+    box_get
+    assert // check self.quotes entry exists
+    // contracts/meme_launcher/contract.py:401
+    // cfg.accrued_fees = arc4.UInt64(cfg.accrued_fees.as_uint64() + fee)
+    intc_1 // 8
+    extract_uint64
+    frame_dig -1
+    +
+    itob
+    // contracts/meme_launcher/contract.py:401-402
+    // cfg.accrued_fees = arc4.UInt64(cfg.accrued_fees.as_uint64() + fee)
+    // self.quotes[quote_id] = cfg.copy()
+    intc_1 // 8
+    swap
+    box_replace // on error: index out of bounds
+
+_accrue_fee_after_if_else@2:
+    retsub
+
+
+// contracts.meme_launcher.contract.MemeLauncher._send_quote(quote_id: uint64, receiver: bytes, amount: uint64) -> void:
+_send_quote:
+    // contracts/meme_launcher/contract.py:404-405
+    // @subroutine
+    // def _send_quote(self, quote_id: UInt64, receiver: Account, amount: UInt64) -> None:
+    proto 3 0
+    // contracts/meme_launcher/contract.py:406
+    // if quote_id == ALGO_ID:
+    frame_dig -3
+    bnz _send_quote_else_body@3
+    // contracts/meme_launcher/contract.py:407
+    // itxn.Payment(receiver=receiver, amount=amount, fee=0).submit()
+    itxn_begin
+    frame_dig -1
+    itxn_field Amount
+    frame_dig -2
+    itxn_field Receiver
+    intc_2 // pay
+    itxn_field TypeEnum
+    intc_0 // 0
+    itxn_field Fee
+    itxn_submit
+    retsub
+
+_send_quote_else_body@3:
+    // contracts/meme_launcher/contract.py:409-414
+    // itxn.AssetTransfer(
+    //     xfer_asset=Asset(quote_id),
+    //     asset_receiver=receiver,
+    //     asset_amount=amount,
+    //     fee=0,
+    // ).submit()
+    itxn_begin
+    frame_dig -1
+    itxn_field AssetAmount
+    frame_dig -2
+    itxn_field AssetReceiver
+    frame_dig -3
+    itxn_field XferAsset
+    // contracts/meme_launcher/contract.py:409
+    // itxn.AssetTransfer(
+    intc_3 // axfer
+    itxn_field TypeEnum
+    // contracts/meme_launcher/contract.py:413
+    // fee=0,
+    intc_0 // 0
+    itxn_field Fee
+    // contracts/meme_launcher/contract.py:409-414
+    // itxn.AssetTransfer(
+    //     xfer_asset=Asset(quote_id),
+    //     asset_receiver=receiver,
+    //     asset_amount=amount,
+    //     fee=0,
+    // ).submit()
+    itxn_submit
+    retsub

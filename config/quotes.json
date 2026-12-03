@@ -1,0 +1,15 @@
+{
+  "_comment": "Whitelisted quote (pairing) assets. virtual_reserve is in WHOLE units of the quote asset and sets the opening market cap of every token launched against it (~US$5k each at time of writing). Asset id 0 = native ALGO. Double-check ids on an explorer (e.g. https://lora.algokit.io) before a mainnet deploy.",
+  "mainnet": [
+    { "id": 0,          "symbol": "ALGO",  "name": "Algorand",                "decimals": 6, "virtual_reserve": 25000 },
+    { "id": 31566704,   "symbol": "USDC",  "name": "USD Coin (Circle)",       "decimals": 6, "virtual_reserve": 5000 },
+    { "id": 312769,     "symbol": "USDt",  "name": "Tether USD",              "decimals": 6, "virtual_reserve": 5000 },
+    { "id": 386192725,  "symbol": "goBTC", "name": "goBTC (Algomint)",        "decimals": 8, "virtual_reserve": 0.05 },
+    { "id": 386195940,  "symbol": "goETH", "name": "goETH (Algomint)",        "decimals": 8, "virtual_reserve": 1.5 },
+    { "id": 1134696561, "symbol": "xALGO", "name": "Folks Staked ALGO",       "decimals": 6, "virtual_reserve": 22000 }
+  ],
+  "testnet": [
+    { "id": 0,          "symbol": "ALGO",  "name": "Algorand",                "decimals": 6, "virtual_reserve": 25000 },
+    { "id": 10458941,   "symbol": "USDC",  "name": "USD Coin (Circle)",       "decimals": 6, "virtual_reserve": 5000 }
+  ]
+}
